@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignAI v8 — 3D-аватар, словарь жестов, Multi-AI</title>
+  <style>
+    :root{
+      --bg:#f4f7fb;--sf:#ffffff;--soft:#f1f5f9;--bd:#e2e8f0;
+      --tx:#0f172a;--t2:#475569;--mu:#94a3b8;
+      --p:#2563eb;--ph:#1d4ed8;--ps:#dbeafe;
+      --ok:#059669;--okb:#d1fae5;
+      --wn:#d97706;--wnb:#fef3c7;
+      --er:#dc2626;--erb:#fee2e2;
+      --r:14px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font);background:var(--bg);color:var(--tx);line-height:1.45;min-height:100vh}
+    .app{max-width:1240px;margin:0 auto;padding:14px 16px 32px}
+    header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--bd)}
+    .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.25rem}
+    .mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;display:grid;place-items:center;font-size:18px}
+    .tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:11px}
+    .tabs button{border:0;background:transparent;padding:8px 16px;border-radius:8px;font:inherit;font-weight:600;color:var(--t2);cursor:pointer;transition:.15s}
+    .tabs button.on{background:#fff;color:var(--p);box-shadow:0 2px 8px rgba(15,23,42,.08)}
+    .badge{font-size:.75rem;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--t2)}
+    .badge.ok{background:var(--okb);color:var(--ok)}
+    .badge.live{background:var(--wnb);color:var(--wn)}
+    .badge.err{background:var(--erb);color:var(--er)}
+    .badge.warn{background:var(--wnb);color:var(--wn)}
+    .modes{display:inline-flex;background:var(--soft);padding:4px;border-radius:11px;margin-bottom:14px}
+    .modes button{border:0;background:transparent;padding:9px 16px;border-radius:8px;font:inherit;font-weight:600;color:var(--t2);cursor:pointer;transition:.15s}
+    .modes button.on{background:#fff;color:var(--p);box-shadow:0 2px 8px rgba(15,23,42,.08)}
+    .ws{display:grid;grid-template-columns:minmax(290px,340px) 1fr;gap:14px}
+    @media(max-width:860px){.ws{grid-template-columns:1fr}}
+    .card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px;box-shadow:0 4px 16px rgba(15,23,42,.04)}
+    .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .title{font-weight:700;font-size:.95rem}
+    .stack{display:flex;flex-direction:column;gap:12px}
+    .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    label{display:block;font-size:.8rem;color:var(--t2);margin-bottom:5px;font-weight:600}
+    input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;font:inherit;background:#fff;color:var(--tx)}
+    textarea{min-height:82px;resize:vertical}
+    input:focus,textarea:focus,select:focus{outline:0;border-color:var(--p);box-shadow:0 0 0 3px var(--ps)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid transparent;font:inherit;font-weight:600;font-size:.88rem;cursor:pointer;transition:.15s;user-select:none}
+    .btn:active{transform:scale(0.98)}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn-p{background:var(--p);color:#fff}.btn-p:hover:not(:disabled){background:var(--ph)}
+    .btn-s{background:#fff;border-color:var(--bd);color:var(--tx)}.btn-s:hover:not(:disabled){background:var(--soft)}
+    .btn-g{background:transparent;color:var(--t2)}.btn-g:hover{background:var(--soft)}
+    .btn-d{background:var(--erb);color:var(--er)}.btn-d:hover{background:#fecaca}
+    .btn-i{width:36px;height:36px;padding:0;font-size:16px}
+    .mic{width:64px;height:64px;border-radius:50%;border:0;background:var(--p);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.32);transition:.15s}
+    .mic:hover{transform:scale(1.05)}
+    .mic.live{background:var(--er);animation:pulse 1.2s infinite}
+    @keyframes pulse{50%{box-shadow:0 0 0 15px rgba(220,38,38,0)}}
+    .hint{font-size:.78rem;color:var(--mu)}
+    .alert{display:none;padding:10px 12px;border-radius:10px;font-size:.83rem;margin-top:10px;word-break:break-word;line-height:1.4}
+    .alert.show{display:block}
+    .alert.info{background:var(--ps);color:#1e40af}
+    .alert.ok{background:var(--okb);color:#065f46}
+    .alert.warn{background:var(--wnb);color:#92400e}
+    .alert.err{background:var(--erb);color:#991b1b}
+    .stage{position:relative;background:radial-gradient(circle at 50% 34%, #ffffff 0%, #e4ecf7 58%, #cbd7e8 100%);border-radius:var(--r);overflow:hidden;min-height:460px;height:min(66vh,580px);border:1px solid var(--bd)}
+    .stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+    .stage canvas:active{cursor:grabbing}
+    .stage-ov{position:absolute;left:10px;top:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:3}
+    .stage-ov .btn{pointer-events:auto;box-shadow:0 2px 8px rgba(15,23,42,.1)}
+    .active-gloss{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.88);color:#fff;padding:7px 20px;border-radius:99px;font-size:.92rem;font-weight:700;letter-spacing:.04em;z-index:3;opacity:0;transition:opacity .15s;pointer-events:none;box-shadow:0 6px 20px rgba(15,23,42,.22)}
+    .active-gloss.show{opacity:1}
+    .ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+    .spd{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--t2);margin-left:auto}
+    .spd input{width:95px;accent-color:var(--p)}
+    .glosses{display:flex;flex-wrap:wrap;gap:6px;min-height:30px}
+    .chip{font-size:.76rem;padding:5px 11px;border-radius:99px;background:var(--ps);color:var(--p);font-weight:600;transition:.15s;cursor:pointer;border:0;font-family:inherit}
+    .chip:hover{background:#bfdbfe}
+    .chip.active{background:var(--p);color:#fff;transform:scale(1.06)}
+    .hist{max-height:135px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+    .hist-item{font-size:.8rem;padding:8px 10px;background:var(--soft);border-radius:8px;cursor:pointer;color:var(--t2)}
+    .hist-item:hover{background:var(--ps);color:var(--p)}
+    .hist-item strong{color:var(--tx)}
+    .vbox{position:relative;background:#0f172a;border-radius:var(--r);overflow:hidden;aspect-ratio:4/3}
+    .vbox video,.vbox canvas{width:100%;height:100%;object-fit:cover;display:none}
+    .vbox canvas{position:absolute;inset:0;pointer-events:none}
+    .vph{position:absolute;inset:0;display:grid;place-items:center;color:#94a3b8;text-align:center;padding:16px;font-size:.9rem}
+    .notice{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:11px 13px;border-radius:11px;font-size:.83rem;margin-bottom:14px}
+    .hidden{display:none!important}
+    .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:6px;background:var(--mu)}
+    .dot.ok{background:var(--ok)}.dot.err{background:var(--er)}.dot.warn{background:var(--wn)}
+    .switch-row{display:flex;align-items:center;justify-content:space-between;background:var(--soft);padding:9px 11px;border-radius:10px;font-size:.82rem;font-weight:600}
+    .switch-row input{width:auto;accent-color:var(--p);transform:scale(1.2);cursor:pointer}
+    footer{margin-top:20px;text-align:center;color:var(--mu);font-size:.78rem}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="mark">✋</span> SignAI</div>
+    <div class="tabs">
+      <button type="button" class="on" id="tabTr" onclick="window.uiTab('tr')">Переводчик</button>
+      <button type="button" id="tabDict" onclick="window.uiTab('dict')">Словарь жестов</button>
+      <button type="button" id="tabSet" onclick="window.uiTab('set')">Настройки ИИ</button>
+    </div>
+    <span class="badge" id="keyHint">ИИ не настроен</span>
+  </header>
+
+  <div id="pageTr">
+    <div class="modes">
+      <button type="button" class="on" id="modeVoice" onclick="window.uiMode('voice')">🎤 Голос → жесты</button>
+      <button type="button" id="modeGest" onclick="window.uiMode('gest')">✋ Жесты → текст</button>
+    </div>
+
+    <div id="panelVoice" class="ws">
+      <div class="stack">
+        <div class="card">
+          <div class="head"><span class="title">Речь и ввод текста</span><span class="badge" id="spBadge">Готов</span></div>
+          <div class="stack" style="align-items:center;margin-bottom:10px">
+            <button type="button" class="mic" id="micBtn" onclick="window.toggleMic()" title="Нажмите для записи речи">🎤</button>
+            <span class="hint" id="micSubHint">Нажмите на микрофон или введите текст</span>
+          </div>
+
+          <div class="switch-row" style="margin-bottom:10px">
+            <span>⚡ Перевод в реальном времени</span>
+            <input type="checkbox" id="rtMode" checked />
+          </div>
+
+          <label for="recText">Фраза для перевода</label>
+          <textarea id="recText" oninput="window.onTextTyped()" placeholder="Например: Привет, как дела? Спасибо за помощь!"></textarea>
+          <div class="row" style="margin-top:10px">
+            <button type="button" class="btn btn-p" id="btnTr" onclick="window.runTranslate(false)">Перевести</button>
+            <button type="button" class="btn btn-s" id="btnAI" onclick="window.runTranslate(true)">✨ Через ИИ</button>
+            <button type="button" class="btn btn-s" onclick="window.speakText($('#recText').value)">🔊 Озвучить</button>
+            <button type="button" class="btn btn-g" id="btnClr" onclick="window.clearAll()">Очистить</button>
+          </div>
+          <div class="alert" id="spAlert"></div>
+        </div>
+
+        <div class="card">
+          <div class="head"><span class="title">Глоссы (нажмите на любой для показа)</span><span class="badge" id="trBadge">—</span></div>
+          <div class="glosses" id="glossBox">
+            <button type="button" class="chip" data-g="ПРИВЕТ" onclick="window.playSingleGloss('ПРИВЕТ')">ПРИВЕТ</button>
+            <button type="button" class="chip" data-g="СПАСИБО" onclick="window.playSingleGloss('СПАСИБО')">СПАСИБО</button>
+            <button type="button" class="chip" data-g="ДА" onclick="window.playSingleGloss('ДА')">ДА</button>
+            <button type="button" class="chip" data-g="НЕТ" onclick="window.playSingleGloss('НЕТ')">НЕТ</button>
+            <button type="button" class="chip" data-g="ПОМОЩЬ" onclick="window.playSingleGloss('ПОМОЩЬ')">ПОМОЩЬ</button>
+            <button type="button" class="chip" data-g="ЛЮБЛЮ" onclick="window.playSingleGloss('ЛЮБЛЮ')">ЛЮБЛЮ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="title" style="margin-bottom:8px">История переводов</div>
+          <div class="hist" id="hist"><span class="hint">Пусто</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="head"><span class="title">Женский 3D-аватар · пальцы, мимика, деловой стиль</span><span class="hint">Тяните мышью · колёсико = зум</span></div>
+        <div class="stage" id="stage">
+          <div id="avatarMount" style="width:100%;height:100%;position:relative"></div>
+          <div class="active-gloss" id="activeGloss">ЖЕСТ</div>
+          <div class="stage-ov">
+            <button type="button" class="btn btn-s btn-i" id="btnReset" onclick="window.avatarCmd('reset')" title="Сбросить ракурс">↺</button>
+            <button type="button" class="btn btn-s btn-i" id="btnFS" onclick="window.avatarCmd('fs')" title="На весь экран">⛶</button>
+          </div>
+          <div id="avatarLoadMsg" style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(244,247,251,.92);z-index:2;font-size:.9rem;color:#475569;text-align:center;padding:20px">
+            Загрузка 3D-модели…<br><span class="hint">Three.js · женский персонаж</span>
+          </div>
+        </div>
+        <div class="ctrls">
+          <button type="button" class="btn btn-p" id="btnPlay" onclick="window.avatarCmd('play')">▶ Старт</button>
+          <button type="button" class="btn btn-s" id="btnPause" onclick="window.avatarCmd('pause')">⏸ Пауза</button>
+          <button type="button" class="btn btn-s" id="btnRep" onclick="window.avatarCmd('replay')">↻ Повтор</button>
+          <div class="spd">Скорость <input type="range" id="spd" min="0.5" max="1.8" step="0.1" value="1.1" oninput="window.setAvatarSpeed(this.value)"/> <span id="spdV">1.1×</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panelGest" class="ws hidden">
+      <div class="card">
+        <div class="head"><span class="title">Камера (Распознавание жестов)</span><span class="badge" id="camBadge">Выкл.</span></div>
+        <div class="vbox">
+          <video id="webcam" playsinline></video>
+          <canvas id="outCv"></canvas>
+          <div class="vph" id="camPh">Нажмите «Включить камеру»</div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn btn-p" id="camBtn" onclick="window.toggleCam()">Включить камеру</button>
+          <span class="badge" id="handBadge">Руки не видны</span>
+        </div>
+        <div class="alert" id="gAlert"></div>
+        <p class="hint" style="margin-top:8px">Жесты в камеру: ✋ Привет, 👍 Да, ✊ Нет, 👌 Хорошо</p>
+      </div>
+      <div class="card stack">
+        <div class="head"><span class="title">Распознанный текст</span><span class="badge" id="gBadge">Ожидание</span></div>
+        <textarea id="gText" readonly placeholder="Покажите жест в камеру..."></textarea>
+        <div class="row">
+          <button type="button" class="btn btn-p" id="speakG" onclick="window.speakRecognized()" disabled>🔊 Озвучить</button>
+          <button type="button" class="btn btn-s" id="copyG" onclick="window.copyRecognized()">📋 Копировать</button>
+          <button type="button" class="btn btn-g" id="clrG" onclick="window.clearRecognized()">Очистить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pageDict" class="hidden">
+    <div class="ws">
+      <div class="card">
+        <div class="head"><span class="title">Словарь жестов</span><span class="badge" id="dictCount">—</span></div>
+        <div class="hist" id="dictList" style="max-height:520px"></div>
+      </div>
+      <div class="card stack">
+        <div class="title">Добавить жест</div>
+        <div><label for="dWord">Слово</label><input id="dWord" type="text" placeholder="например: вода"/></div>
+        <div><label for="dPose">Анимация аватара</label><select id="dPose"></select></div>
+        <div><label for="dCat">Категория</label><input id="dCat" type="text" placeholder="например: Быт"/></div>
+        <div><label for="dHand">Форма кисти</label><input id="dHand" type="text"/></div>
+        <div><label for="dMotion">Движение</label><input id="dMotion" type="text"/></div>
+        <div><label for="dDesc">Описание</label><textarea id="dDesc"></textarea></div>
+        <div class="row">
+          <button type="button" class="btn btn-p" onclick="window.addDictWord()">Сохранить</button>
+          <button type="button" class="btn btn-s" onclick="window.exportDict()">Скачать JSON</button>
+          <button type="button" class="btn btn-s" onclick="document.getElementById('dFile').click()">Загрузить JSON</button>
+          <input type="file" id="dFile" accept=".json,application/json" class="hidden" onchange="window.importDict(this)"/>
+        </div>
+        <div class="alert" id="dAlert"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="pageSet" class="hidden">
+    <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:6px">Настройки Multi-AI (SignAI v5)</h2>
+    <p class="hint" style="margin-bottom:10px">Ключи хранятся <strong>только локально</strong> в браузере. На главной странице они не отображаются.</p>
+    <div class="notice" style="margin-bottom:14px;background:#fef2f2;border-color:#fecaca;color:#991b1b">
+      <strong>⚠ Важно про «Failed to fetch»:</strong><br>
+      Не открывайте файл двойным кликом (file://). Браузер и API (Gemini/OpenAI) блокируют такие запросы (CORS).<br>
+      <b>Правильно:</b> в папке с файлом выполните <code>python -m http.server 8080</code> и откройте<br>
+      <code>http://localhost:8080/SignAI_v8.html</code> в Chrome.
+    </div>
+    <div class="notice" style="margin-bottom:14px">
+      <strong>Архитектура ИИ (4 роли):</strong><br>
+      ① <b>AI-Анализ</b> — распознаёт и анализирует текст/речь в реальном времени<br>
+      ② <b>AI-РЖЯ</b> — подбирает максимально точные глоссы русского жестового языка и связывает их в связную речь<br>
+      ③ <b>AI-3D</b> — управляет параметрами анимации женской 3D-модели (поза, пальцы, мимика)<br>
+      ④ <b>AI-Координатор</b> — объединяет результаты всех трёх и выдаёт финальный результат
+    </div>
+
+    <div class="card" style="max-width:620px;margin-bottom:16px">
+      <div class="title" style="margin-bottom:10px">Общий провайдер и модель</div>
+      <div style="margin-bottom:12px">
+        <label for="providerPreset">Провайдер API (OpenAI-совместимый)</label>
+        <select id="providerPreset" onchange="window.onPresetChange(this.value)">
+          <option value="gemini">Google Gemini (Рекомендуется)</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="custom">Свой совместимый API (Ollama и др.)</option>
+        </select>
+      </div>
+      <div style="margin-bottom:12px"><label for="baseUrl">Base URL</label><input type="text" id="baseUrl" value="https://generativelanguage.googleapis.com/v1beta/openai"/></div>
+      <div style="margin-bottom:12px"><label for="model">Модель по умолчанию</label><input type="text" id="model" value="gemini-2.5-flash"/></div>
+    </div>
+
+    <div class="card" style="max-width:620px;margin-bottom:16px">
+      <div class="title" style="margin-bottom:8px">① AI-Анализ (распознавание + анализ текста)</div>
+      <p class="hint" style="margin-bottom:8px">Задача: в реальном времени очищать, нормализовать и анализировать входящий текст/речь, выделять ключевые смыслы, исправлять ошибки распознавания.</p>
+      <div style="margin-bottom:10px"><label for="keyAnalyze">API Key · Анализ</label><input type="password" id="keyAnalyze" placeholder="Ключ для AI-Анализ" autocomplete="off"/></div>
+    </div>
+
+    <div class="card" style="max-width:620px;margin-bottom:16px">
+      <div class="title" style="margin-bottom:8px">② AI-РЖЯ (перевод в глоссы + связная речь)</div>
+      <p class="hint" style="margin-bottom:8px">Задача: по проанализированному тексту подбирать максимально подходящие глоссы РЖЯ из разрешённого словаря и связывать их в естественную последовательность жестов.</p>
+      <div style="margin-bottom:10px"><label for="keyRzy">API Key · РЖЯ</label><input type="password" id="keyRzy" placeholder="Ключ для AI-РЖЯ" autocomplete="off"/></div>
+    </div>
+
+    <div class="card" style="max-width:620px;margin-bottom:16px">
+      <div class="title" style="margin-bottom:8px">③ AI-3D (управление женской 3D-моделью)</div>
+      <p class="hint" style="margin-bottom:8px">Задача: по глоссам выдавать параметры анимации для женского 3D-персонажа: углы суставов рук, сгиб каждого из 5 пальцев (3 фаланги), мимика, взгляд. Модель — реалистичный стилизованный 3D-персонаж женского пола с чётко прорисованными руками и пальцами.</p>
+      <div style="margin-bottom:10px"><label for="key3d">API Key · 3D</label><input type="password" id="key3d" placeholder="Ключ для AI-3D" autocomplete="off"/></div>
+    </div>
+
+    <div class="card" style="max-width:620px;margin-bottom:16px">
+      <div class="title" style="margin-bottom:8px">④ AI-Координатор (связывание всего пайплайна)</div>
+      <p class="hint" style="margin-bottom:8px">Задача: принимает результаты AI-Анализ + AI-РЖЯ + AI-3D, проверяет согласованность и выдаёт финальный JSON для аватара. Если отдельные ключи не заданы — использует этот ключ для всех ролей.</p>
+      <div style="margin-bottom:10px"><label for="keyCoord">API Key · Координатор (основной)</label><input type="password" id="keyCoord" placeholder="Основной ключ (используется, если другие пустые)" autocomplete="off"/></div>
+    </div>
+
+    <div class="card" style="max-width:620px">
+      <div class="row">
+        <button type="button" class="btn btn-p" id="btnSave" onclick="window.saveAISettings()">Сохранить все ключи</button>
+        <button type="button" class="btn btn-s" id="btnTest" onclick="window.testAISettings()">Проверить координатор</button>
+        <button type="button" class="btn btn-d" id="btnDel" onclick="window.deleteAISettings()">Удалить все ключи</button>
+      </div>
+      <div style="margin-top:12px"><span class="dot" id="dot"></span><span class="hint" id="connSt">Не проверено</span></div>
+      <div class="alert" id="setAlert"></div>
+    </div>
+  </div>
+
+  <footer>SignAI v8 · Three.js · Женская 3D-модель · Multi-AI · Потоковый микрофон</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= УТИЛИТЫ И ХРАНИЛИЩЕ ================= */
+var memStore = {};
+function storeGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return memStore[k] || null; } }
+function storeSet(k, v){ memStore[k] = v; try{ window.localStorage.setItem(k, v); }catch(e){} }
+function storeDel(k){ delete memStore[k]; try{ window.localStorage.removeItem(k); }catch(e){} }
+
+function $(s){ return document.querySelector(s); }
+function badge(el, cls, t){ if(!el) return; el.className = 'badge' + (cls ? ' ' + cls : ''); el.textContent = t; }
+function alrt(el, type, t){ if(!el) return; el.className = 'alert ' + type + ' show'; el.textContent = t; }
+function hide(el){ if(el) el.classList.remove('show'); }
+
+/* ================= 1. НАСТРОЙКИ MULTI-AI =================
+ * Архитектура (прописана в коде и в UI):
+ * ① AI-Анализ   — распознаёт/очищает/анализирует текст в реальном времени
+ * ② AI-РЖЯ      — подбирает точные глоссы РЖЯ и связывает в речь
+ * ③ AI-3D       — выдаёт параметры анимации женской 3D-модели (пальцы, суставы, мимика)
+ * ④ Координатор — объединяет результаты 1–3 и выдаёт финальный JSON
+ * Ключи хранятся только в localStorage / памяти сессии. На главной странице не видны.
+ */
+var SK = {
+  p: 'signai_prov_v5',
+  b: 'signai_base_v5',
+  m: 'signai_model_v5',
+  kCoord: 'signai_key_coord_v5',
+  kAnalyze: 'signai_key_analyze_v5',
+  kRzy: 'signai_key_rzy_v5',
+  k3d: 'signai_key_3d_v5',
+  c: 'signai_cache_v7'
+};
+var PRESETS = {
+  gemini: { base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', placeholder: 'AIzaSy...' },
+  openai: { base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', placeholder: 'sk-...' },
+  openrouter: { base: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.5-flash', placeholder: 'sk-or-...' },
+  custom: { base: 'http://localhost:11434/v1', model: 'llama3', placeholder: 'Ключ' }
+};
+
+function cfg(){
+  var prov = storeGet(SK.p) || 'gemini';
+  var def = PRESETS[prov] || PRESETS.gemini;
+  return {
+    prov: prov,
+    base: (storeGet(SK.b) || def.base).replace(/\/$/, ''),
+    model: storeGet(SK.m) || def.model,
+    keyCoord: storeGet(SK.kCoord) || '',
+    keyAnalyze: storeGet(SK.kAnalyze) || '',
+    keyRzy: storeGet(SK.kRzy) || '',
+    key3d: storeGet(SK.k3d) || ''
+  };
+}
+
+/** Возвращает рабочий ключ для роли. Приоритет: роль → координатор. */
+function keyFor(role){
+  var c = cfg();
+  if(role === 'analyze' && c.keyAnalyze) return c.keyAnalyze;
+  if(role === 'rzy' && c.keyRzy) return c.keyRzy;
+  if(role === '3d' && c.key3d) return c.key3d;
+  return c.keyCoord || '';
+}
+
+function hasKey(){ return !!(cfg().keyCoord || cfg().keyAnalyze || cfg().keyRzy || cfg().key3d); }
+function hintKey(){
+  var el = $('#keyHint');
+  if(!el) return;
+  var c = cfg();
+  var n = 0;
+  if(c.keyCoord) n++;
+  if(c.keyAnalyze) n++;
+  if(c.keyRzy) n++;
+  if(c.key3d) n++;
+  el.textContent = n ? ('ИИ: ' + n + ' ключ(ей) · ' + c.model) : 'ИИ не настроен';
+  el.className = 'badge' + (n ? ' ok' : '');
+}
+
+function syncSettingsUI(){
+  var c = cfg();
+  $('#providerPreset').value = c.prov;
+  $('#baseUrl').value = c.base;
+  $('#model').value = c.model;
+  $('#keyCoord').value = c.keyCoord;
+  $('#keyAnalyze').value = c.keyAnalyze;
+  $('#keyRzy').value = c.keyRzy;
+  $('#key3d').value = c.key3d;
+}
+
+window.onPresetChange = function(val){
+  var pr = PRESETS[val];
+  if(pr){
+    $('#baseUrl').value = pr.base;
+    $('#model').value = pr.model;
+  }
+};
+
+window.saveAISettings = function(){
+  storeSet(SK.p, $('#providerPreset').value);
+  storeSet(SK.b, ($('#baseUrl').value || '').replace(/\/$/, ''));
+  storeSet(SK.m, $('#model').value.trim() || 'gemini-2.5-flash');
+  var kC = $('#keyCoord').value.trim();
+  var kA = $('#keyAnalyze').value.trim();
+  var kR = $('#keyRzy').value.trim();
+  var k3 = $('#key3d').value.trim();
+  kC ? storeSet(SK.kCoord, kC) : storeDel(SK.kCoord);
+  kA ? storeSet(SK.kAnalyze, kA) : storeDel(SK.kAnalyze);
+  kR ? storeSet(SK.kRzy, kR) : storeDel(SK.kRzy);
+  k3 ? storeSet(SK.k3d, k3) : storeDel(SK.k3d);
+  hintKey();
+  alrt($('#setAlert'), 'ok', 'Все ключи и настройки сохранены локально!');
+  $('#connSt').textContent = 'Сохранено';
+  $('#dot').className = 'dot warn';
+};
+
+window.deleteAISettings = function(){
+  storeDel(SK.kCoord); storeDel(SK.kAnalyze); storeDel(SK.kRzy); storeDel(SK.k3d);
+  $('#keyCoord').value = ''; $('#keyAnalyze').value = ''; $('#keyRzy').value = ''; $('#key3d').value = '';
+  hintKey();
+  alrt($('#setAlert'), 'warn', 'Все ключи удалены');
+  $('#connSt').textContent = 'Ключи удалены';
+  $('#dot').className = 'dot';
+};
+
+window.testAISettings = async function(){
+  window.saveAISettings();
+  var c = cfg();
+  var key = keyFor('coord') || c.keyCoord;
+  if(!key){ alrt($('#setAlert'), 'err', 'Введите хотя бы ключ Координатора'); return; }
+  $('#connSt').textContent = 'Проверка…';
+  $('#dot').className = 'dot warn';
+  hide($('#setAlert'));
+  try{
+    var res = await fetch(c.base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({ model: c.model, max_tokens: 10, messages: [{ role: 'user', content: 'OK' }] })
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status + ': ' + (await res.text()).slice(0, 160));
+    $('#connSt').textContent = 'Подключено';
+    $('#dot').className = 'dot ok';
+    alrt($('#setAlert'), 'ok', 'API Координатора успешно работает!');
+  }catch(e){
+    $('#connSt').textContent = 'Ошибка';
+    $('#dot').className = 'dot err';
+    var msg = e.message || String(e);
+    if(msg.indexOf('Failed to fetch') >= 0 || msg.indexOf('NetworkError') >= 0 || msg.indexOf('CORS') >= 0){
+      msg = 'Failed to fetch / CORS. Причины:\n' +
+            '1) Файл открыт как file:// — браузер блокирует запросы. Запустите через локальный сервер (см. инструкцию ниже).\n' +
+            '2) API (Gemini/OpenAI) часто запрещает вызовы прямо из браузера (CORS).\n' +
+            '3) Проверьте ключ и Base URL.\n\n' +
+            'Решение: python -m http.server 8080  →  откройте http://localhost:8080/SignAI_v8.html';
+    }
+    alrt($('#setAlert'), 'err', msg);
+  }
+};
+
+window.uiTab = function(t){
+  var pages = { tr:'#pageTr', dict:'#pageDict', set:'#pageSet' }, tabs = { tr:'#tabTr', dict:'#tabDict', set:'#tabSet' };
+  Object.keys(pages).forEach(function(k){
+    $(pages[k]).classList.toggle('hidden', k !== t);
+    $(tabs[k]).classList.toggle('on', k === t);
+  });
+  if(t === 'tr' && avatar) avatar.resize();
+  if(t === 'set') syncSettingsUI();
+  if(t === 'dict') renderDict();
+};
+
+window.uiMode = function(m){
+  if(m === 'voice'){
+    $('#modeVoice').classList.add('on');
+    $('#modeGest').classList.remove('on');
+    $('#panelVoice').classList.remove('hidden');
+    $('#panelGest').classList.add('hidden');
+    stopCam();
+    if(avatar) avatar.resize();
+  } else {
+    $('#modeGest').classList.add('on');
+    $('#modeVoice').classList.remove('on');
+    $('#panelGest').classList.remove('hidden');
+    $('#panelVoice').classList.add('hidden');
+  }
+};
+
+hintKey();
+syncSettingsUI();
+
+/* ================= 2. СЛОВАРЬ ЖЕСТОВ И ПЕРЕВОДЧИК ================= */
+function norm(s){ return (s || '').toLowerCase().replace(/[.,!?;:…«»"']/g, ' ').replace(/\s+/g, ' ').trim(); }
+function cacheGet(ph){ try{ return JSON.parse(storeGet(SK.c) || '{}')[norm(ph)] || null; }catch(e){ return null; } }
+function cacheSet(ph, v){
+  try{
+    var c = JSON.parse(storeGet(SK.c) || '{}');
+    c[norm(ph)] = Object.assign({}, v, { ts: Date.now() });
+    storeSet(SK.c, JSON.stringify(c));
+  }catch(e){}
+}
+
+var VERIFIED = {
+  ПРИВЕТ: 'wave', ЗДРАВСТВУЙТЕ: 'wave', СПАСИБО: 'thanks', ПОЖАЛУЙСТА: 'offer',
+  ДА: 'yes', НЕТ: 'no', ПОМОЩЬ: 'help', ПОКА: 'wave', ХОРОШО: 'ok',
+  ИЗВИНИТЕ: 'sorry', ПОНЯТНО: 'ok', НЕ_ПОНИМАЮ: 'no', КАК_ДЕЛА: 'question',
+  Я: 'me', ТЫ: 'you', ЛЮБЛЮ: 'love', УЧИТЬСЯ: 'think', РАБОТА: 'help',
+  ВРЕМЯ: 'point_watch', ВОПРОС: 'question'
+};
+
+var LOCAL = {
+  'привет': ['ПРИВЕТ'], 'здравствуйте': ['ЗДРАВСТВУЙТЕ'], 'добрый день': ['ЗДРАВСТВУЙТЕ'],
+  'спасибо': ['СПАСИБО'], 'благодарю': ['СПАСИБО'], 'пожалуйста': ['ПОЖАЛУЙСТА'],
+  'да': ['ДА'], 'конечно': ['ДА'], 'нет': ['НЕТ'], 'не надо': ['НЕТ'],
+  'помогите': ['ПОМОЩЬ'], 'помощь': ['ПОМОЩЬ'], 'мне нужна помощь': ['Я', 'ПОМОЩЬ'],
+  'пока': ['ПОКА'], 'до свидания': ['ПОКА'], 'хорошо': ['ХОРОШО'], 'отлично': ['ХОРОШО'],
+  'извините': ['ИЗВИНИТЕ'], 'простите': ['ИЗВИНИТЕ'], 'как дела': ['КАК_ДЕЛА'],
+  'я не понимаю': ['Я', 'НЕ_ПОНИМАЮ'], 'не понимаю': ['НЕ_ПОНИМАЮ'], 'понятно': ['ПОНЯТНО'],
+  'я': ['Я'], 'ты': ['ТЫ'], 'люблю': ['ЛЮБЛЮ'], 'вопрос': ['ВОПРОС']
+};
+
+/* ================= СЛОВАРЬ ЖЕСТОВ (пользовательские слова, экспорт/импорт) ================= */
+var ANIMS = { wave:'Взмах рукой', thanks:'От подбородка вперёд', offer:'Обе ладони вверх', yes:'Кулак, кивок', no:'Мах двумя пальцами', ok:'Кольцо из пальцев',
+  help:'Ладонь и кулак с большим пальцем', sorry:'Кулак круговым движением', me:'Указать на себя', you:'Указать вперёд', love:'Руки на груди', think:'Палец у виска', question:'Вопрос', point_watch:'Указать на запястье' };
+var BASE_INFO = {
+  ПРИВЕТ:['Приветствия','Поднимите правую руку к виску и плавно отведите в сторону с открытой ладонью.'],
+  СПАСИБО:['Вежливость','Коснитесь пальцами подбородка и опустите кисть слегка вперёд и вниз.'],
+  ПОМОЩЬ:['Базовые фразы','Левая ладонь горизонтально, правый кулак с большим пальцем вверх сверху; приподнимите обе руки.'],
+  ДА:['Ответы','Сожмите кисть в кулак и сделайте кивок кистью вверх-вниз.'],
+  НЕТ:['Ответы','Указательный и средний пальцы соедините с большим, лёгкий мах в сторону.']
+};
+var BASE_KEYS = Object.keys(VERIFIED);
+var DK = 'signai_custom_dict_v1', custom = [];
+
+function glossOf(w){ return w.trim().toUpperCase().replace(/\s+/g, '_'); }
+function registerWord(e){ VERIFIED[glossOf(e.word)] = ANIMS[e.pose] ? e.pose : 'wave'; LOCAL[norm(e.word)] = [glossOf(e.word)]; }
+function saveCustom(){ storeSet(DK, JSON.stringify(custom)); }
+try{ custom = JSON.parse(storeGet(DK) || '[]'); }catch(err){ custom = []; }
+custom.forEach(registerWord);
+
+function dictMsg(type, t){ alrt($('#dAlert'), type, t); }
+
+window.speakText = function(text){
+  if(!text || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU';
+  speechSynthesis.speak(u);
+};
+
+function renderDict(){
+  var sel = $('#dPose');
+  if(!sel.options.length) Object.keys(ANIMS).forEach(function(k){ var o = document.createElement('option'); o.value = k; o.textContent = ANIMS[k]; sel.appendChild(o); });
+  var box = $('#dictList'); box.innerHTML = '';
+  var rows = BASE_KEYS.filter(function(g){ return !custom.some(function(c){ return glossOf(c.word) === g; }); }).map(function(g){
+    var i = BASE_INFO[g] || ['Базовые фразы', 'Анимация: ' + (ANIMS[VERIFIED[g]] || VERIFIED[g])];
+    return { gloss:g, word:g.toLowerCase().replace(/_/g, ' '), cat:i[0], desc:i[1], custom:false };
+  }).concat(custom.map(function(c){
+    return { gloss:glossOf(c.word), word:c.word, cat:c.category || 'Пользовательские', desc:c.description || ('Анимация: ' + (ANIMS[c.pose] || c.pose)), hand:c.hand_shape, mot:c.motion, custom:true };
+  }));
+  $('#dictCount').textContent = rows.length + ' жестов';
+  rows.forEach(function(r){
+    var d = document.createElement('div'); d.className = 'hist-item';
+    d.innerHTML = '<strong>' + esc(r.word) + '</strong> <span class="hint">(' + esc(r.cat) + ')</span><br>' + esc(r.desc) +
+      (r.hand ? '<br><span class="hint">Кисть: ' + esc(r.hand) + (r.mot ? ' · Движение: ' + esc(r.mot) : '') + '</span>' : '');
+    var row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '6px';
+    function mk(label, fn){ var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-s'; b.style.padding = '4px 10px'; b.textContent = label; b.onclick = function(ev){ ev.stopPropagation(); fn(); }; row.appendChild(b); }
+    mk('▶ Показать', function(){ window.uiTab('tr'); window.playSingleGloss(r.gloss); });
+    mk('🔊', function(){ window.speakText(r.word); });
+    if(r.custom) mk('Удалить', function(){ custom = custom.filter(function(c){ return glossOf(c.word) !== r.gloss; }); saveCustom(); delete LOCAL[norm(r.word)]; if(BASE_KEYS.indexOf(r.gloss) < 0) delete VERIFIED[r.gloss]; renderDict(); });
+    d.appendChild(row); d.onclick = null; box.appendChild(d);
+  });
+}
+
+window.addDictWord = function(){
+  var w = $('#dWord').value.trim();
+  if(!w){ dictMsg('warn', 'Укажите слово'); return; }
+  var e = { word:w.toLowerCase(), category:$('#dCat').value.trim(), description:$('#dDesc').value.trim(), hand_shape:$('#dHand').value.trim(), motion:$('#dMotion').value.trim(), pose:$('#dPose').value };
+  custom = custom.filter(function(c){ return c.word !== e.word; }); custom.push(e);
+  registerWord(e); saveCustom(); renderDict();
+  dictMsg('ok', 'Добавлено слово «' + e.word + '». Теперь его можно ввести в переводчике.');
+  ['#dWord','#dCat','#dDesc','#dHand','#dMotion'].forEach(function(s){ $(s).value = ''; });
+};
+
+window.exportDict = function(){
+  var blob = new Blob([JSON.stringify(custom, null, 2)], { type:'application/json' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'signai_dictionary.json'; a.click(); URL.revokeObjectURL(a.href);
+  dictMsg('ok', 'Скачано пользовательских жестов: ' + custom.length);
+};
+
+window.importDict = function(inp){
+  var f = inp.files[0]; if(!f) return;
+  f.text().then(function(txt){
+    var raw = JSON.parse(txt), arr = Array.isArray(raw) ? raw : (Array.isArray(raw.gestures) ? raw.gestures : Object.keys(raw).map(function(k){ return { word:k, description:typeof raw[k] === 'string' ? raw[k] : '' }; }));
+    var n = 0;
+    arr.forEach(function(x){
+      var w = String((x && (x.word || x.term || x.gloss)) || '').trim().toLowerCase(); if(!w) return;
+      var e = { word:w, category:String(x.category || 'Словарь'), description:String(x.description || x.meaning || x.text || ''), hand_shape:String(x.hand_shape || x.handshape || ''), motion:String(x.motion || x.movement || ''), pose:ANIMS[x.pose] ? x.pose : 'wave' };
+      custom = custom.filter(function(c){ return c.word !== w; }); custom.push(e); registerWord(e); n++;
+    });
+    saveCustom(); renderDict(); dictMsg(n ? 'ok' : 'warn', n ? 'Загружено жестов: ' + n : 'В файле нет жестов');
+  }).catch(function(err){ dictMsg('err', 'Не удалось прочитать файл: ' + err.message); });
+  inp.value = '';
+};
+
+async function translate(text, forceAI){
+  text = (text || '').trim();
+  if(!text) return { glosses: [], notes: 'Пусто' };
+  var n = norm(text);
+
+  if(!forceAI && LOCAL[n]){
+    return {
+      glosses: LOCAL[n].map(function(g){ return { gloss: g, anim: VERIFIED[g] }; }),
+      source: 'local',
+      notes: 'Локальный словарь'
+    };
+  }
+  if(!forceAI){
+    var hit = cacheGet(n);
+    if(hit && hit.glosses) return Object.assign({}, hit, { source: 'cache' });
+  }
+
+  if(!hasKey()){
+    var glosses = [], missing = [];
+    n.split(' ').forEach(function(w){
+      if(LOCAL[w]) LOCAL[w].forEach(function(g){ glosses.push({ gloss: g, anim: VERIFIED[g] }); });
+      else if(w.length > 1) missing.push(w);
+    });
+    if(glosses.length){
+      return {
+        glosses: glosses,
+        source: 'partial',
+        notes: missing.length ? 'Частично (нет в словаре: ' + missing.join(', ') + ')' : 'Локальный словарь'
+      };
+    }
+    return { glosses: [], notes: 'Нет в базовом словаре. Откройте «Настройки ИИ» и добавьте ключи (Координатор или отдельные роли).' };
+  }
+
+  var c = cfg();
+  var key = keyFor('rzy') || keyFor('coord') || c.keyCoord;
+  if(!key) return { glosses: [], notes: 'Нет рабочего API-ключа' };
+
+  /* === Системный промпт с жёстко прописанными ролями Multi-AI ===
+   * ① AI-Анализ: нормализует текст, исправляет ошибки речи, выделяет смысл
+   * ② AI-РЖЯ: подбирает глоссы только из разрешённого словаря и связывает в речь
+   * ③ AI-3D: (подготавливает) параметры для женской 3D-модели (пальцы, суставы)
+   * ④ Координатор: выдаёт финальный JSON
+   */
+  var allowed = Object.keys(VERIFIED).join(', ');
+  var sys = [
+    'Ты — Координатор Multi-AI системы SignAI для русского жестового языка (РЖЯ).',
+    'Ты объединяешь три роли:',
+    '① AI-Анализ: очисти и проанализируй входящую фразу, исправь возможные ошибки распознавания речи, выдели ключевой смысл.',
+    '② AI-РЖЯ: подбери максимально точные глоссы РЖЯ ТОЛЬКО из списка: ' + allowed + '.',
+    '   Подбирай ближайшие по смыслу. Свяжи глоссы в естественную последовательность жестов.',
+    '③ AI-3D: для каждого глосса укажи анимацию (anim) из известных: wave, thanks, offer, yes, no, ok, help, sorry, me, you, love, think, question, point_watch.',
+    '   Модель — женский реалистичный стилизованный 3D-персонаж с чётко прорисованными 5 пальцами (3 фаланги + суставы) на каждой руке.',
+    'Ответь СТРОГО ТОЛЬКО валидным JSON без markdown:',
+    '{"glosses":["ГЛОСС1","ГЛОСС2"],"notes":"краткий комментарий","animHints":["wave","thanks"]}',
+    'Поле animHints необязательно. Используй только разрешённые глоссы.'
+  ].join('\n');
+
+  try{
+    var res = await fetch(c.base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({
+        model: c.model,
+        temperature: 0.15,
+        messages: [
+          { role: 'system', content: sys },
+          { role: 'user', content: 'Фраза пользователя: ' + text }
+        ]
+      })
+    });
+    if(!res.ok) throw new Error('API ' + res.status + ': ' + (await res.text()).slice(0, 140));
+    var data = await res.json();
+    var raw = (data.choices[0].message.content || '').trim().replace(/```json|```/g, '').trim();
+    var parsed = JSON.parse(raw);
+    var mapped = (parsed.glosses || []).map(function(g, i){
+      var k = String(g).toUpperCase().replace(/\s+/g, '_');
+      if(!VERIFIED[k]) return null;
+      var anim = VERIFIED[k];
+      if(parsed.animHints && parsed.animHints[i]) anim = parsed.animHints[i];
+      return { gloss: k, anim: anim };
+    }).filter(Boolean);
+    var out = {
+      glosses: mapped,
+      source: 'ai',
+      notes: parsed.notes || 'Переведено через Multi-AI (Анализ → РЖЯ → 3D)'
+    };
+    if(mapped.length) cacheSet(n, out);
+    return out;
+  }catch(e){
+    var msg = e.message || String(e);
+    if(msg.indexOf('Failed to fetch') >= 0 || msg.indexOf('NetworkError') >= 0){
+      msg = 'Failed to fetch (CORS / file://). Откройте файл через локальный сервер: python -m http.server 8080 → http://localhost:8080/SignAI_v8.html. Либо API блокирует браузерные запросы.';
+    }
+    return { glosses: [], notes: 'Ошибка ИИ: ' + msg };
+  }
+}
+
+/* ================= 3. ЖЕНСКИЙ РЕАЛИСТИЧНЫЙ СТИЛИЗОВАННЫЙ 3D-ПЕРСОНАЖ =================
+ * Модель: женский пол, анимированная, с чётко прорисованными руками и пальцами.
+ * На каждой руке — 5 пальцев, каждый с 3 фалангами и видимыми суставами (MCP/PIP/DIP).
+ * Большой палец отдельно (CMC → MCP → IP). Анимации управляются через очередь глоссов.
+ * AI-3D (когда ключ задан) может влиять на выбор anim; сама геометрия и рендер — локальный canvas 3D.
+ */
+
+/* ================= 3. НАСТОЯЩИЙ 3D-ПЕРСОНАЖ (Three.js + GLB) =================
+ * Женская модель, деловой стиль. Анимации жестов через кости рук.
+ * Модель: https://three.ws/avatars/michelle.glb (CORS *)
+ * API совместим с предыдущей версией: playQueue, appendQueue, pause, resume, setSpeed, resetView, resize, fullscreen
+ */
+function createStylizedFemale3DAvatar(){
+  var stageEl = document.getElementById('stage');
+  var mount = document.getElementById('avatarMount');
+  var banner = document.getElementById('activeGloss');
+  var loadMsg = document.getElementById('avatarLoadMsg');
+  var noop = function(){};
+  if(!mount) return { playQueue:noop, appendQueue:noop, replay:noop, pause:noop, resume:noop, setSpeed:noop, resetView:noop, resize:noop, fullscreen:noop };
+
+  var PI = Math.PI;
+  var state = { speed:1.1, playing:false, queue:[], index:0, t:0, idleT:0, ready:false, blinkAt:2.5, blinkT:-1 };
+  var controls = { dragging:false, lx:0, ly:0, rotY:0.18, rotX:0, zoom:1 };
+  var THREE, renderer, scene, camera, clock, root, rig = {}, cur;
+
+  function setLoad(msg, isErr){
+    if(!loadMsg) return;
+    if(!msg){ loadMsg.style.display = 'none'; return; }
+    loadMsg.style.display = 'grid';
+    loadMsg.innerHTML = msg;
+    loadMsg.style.color = isErr ? '#991b1b' : '#475569';
+  }
+
+  /* ---------- Позы: плечо(вперёд, в сторону), локоть, поворот ладони, кисть, 5 пальцев ---------- */
+  /* p: 0 = ладонь вверх (предплечье вперёд), -PI/2 = ладонь внутрь, PI = ладонь вниз / вперёд при поднятом предплечье */
+  function arm(sx, out, e, p, f, o){
+    o = o || {};
+    return { sx:sx, out:out, tw:o.tw || 0, e:e, p:p, wx:o.wx || 0, wz:o.wz || 0,
+             f:f.slice(), ab:o.ab == null ? 0.3 : o.ab, sp:o.sp == null ? 0.05 : o.sp };
+  }
+  var FL = [0.05,0,0,0,0], FR = [0.25,0.3,0.35,0.4,0.45], FIST = [0.7,1,1,1,1], POINT = [0.7,0,1,1,1], SOFT = [0.2,0.1,0.1,0.15,0.2];
+
+  function poseFor(an, t){
+    var w = Math.sin(t * 9), k = Math.min(1, t / 1.1);
+    var P = { R:arm(0.03,0.08,-0.15,-PI/2,FR), L:arm(0.03,0.08,-0.15,-PI/2,FR), h:[0,0,0], mo:0, sm:0.25, br:0 };
+    switch(an){
+      case 'wave': P.R = arm(-0.5,0.55,-2.5,PI,FL,{wz:w*0.35,ab:0.7,sp:0.25}); P.h = [0,0.12,0]; P.sm = 0.8; P.mo = 0.2; break;
+      case 'thanks': P.R = arm(-0.6-0.3*k,0.1,-2.1+0.55*k,0,FL,{ab:0.2,wx:-0.1}); P.h = [0.12*k,0,0]; P.sm = 0.6; break;
+      case 'offer': P.R = arm(-0.7,0.2,-1.25,0,SOFT,{ab:0.5}); P.L = arm(-0.7,0.2,-1.25,0,SOFT,{ab:0.5}); P.h = [0,0,0.06]; P.sm = 0.7; break;
+      case 'yes': P.R = arm(-0.55,0.05,-1.55,-PI/2,FIST,{wx:w*0.4,ab:0.1}); P.h = [w*0.2,0,0]; P.sm = 0.5; break;
+      case 'no': P.R = arm(-0.55,0.2,-2.2,PI,[0.6,0.1,0.1,1,1],{wz:w*0.35,ab:0.2}); P.h = [0,w*0.3,0]; P.br = -0.2; break;
+      case 'ok': P.R = arm(-0.55,0.25,-2.2,PI,[0.65,0.8,0,0,0],{ab:0.4,sp:0.2}); P.sm = 0.8; break;
+      case 'help':
+        P.L = arm(-0.7,-0.05,-1.45,0,FL,{ab:0.2});
+        P.R = arm(-0.8-0.2*Math.abs(Math.sin(t*4)),-0.1,-1.3,-PI/2,[0,1,1,1,1],{ab:1});
+        P.br = 0.3; break;
+      case 'sorry': P.R = arm(-0.6+0.1*Math.sin(t*5),-0.25+0.1*Math.cos(t*5),-2.1,0,FIST,{ab:0.1}); P.h = [0.15,0,0]; P.sm = -0.3; P.br = -0.5; break;
+      case 'me': P.R = arm(-0.5,-0.2,-2.2,0,POINT,{ab:0.4}); P.h = [0.05,0,0]; break;
+      case 'you': P.R = arm(-1.2,0.05,-0.3,-PI/2,POINT,{ab:0.5}); P.h = [0,0.05,0]; break;
+      case 'love': P.R = arm(-0.45,-0.5,-1.55,0,SOFT,{ab:0.3}); P.L = arm(-0.45,-0.5,-1.55,0,SOFT,{ab:0.3}); P.h = [0,0,0.1]; P.sm = 0.9; break;
+      case 'think':
+      case 'question':
+        P.R = arm(-0.7,0.3,-2.45,0,POINT,{ab:0.4}); P.h = [0.1,-0.08,0.08]; P.br = 0.5;
+        if(an === 'question') P.L = arm(-0.5,0.3,-1.5,0,FL,{ab:0.3});
+        break;
+      case 'point_watch':
+        P.L = arm(-0.7,-0.2,-1.5,PI,FL,{ab:0.2});
+        P.R = arm(-0.8,-0.3,-1.6,-PI/2,POINT,{wx:w*0.2,ab:0.4}); break;
+    }
+    return P;
+  }
+
+  function mix(a, b, k){
+    for(var key in b){
+      var v = b[key];
+      if(typeof v === 'number') a[key] += (v - a[key]) * k; else mix(a[key], v, k);
+    }
+  }
+
+  function applyArm(A, d, side){
+    A.sh.rotation.set(d.sx, d.tw, d.out * side);
+    A.el.rotation.x = d.e;
+    A.wr.rotation.set(d.wx, side * d.p, d.wz);
+    for(var i = 0; i < 4; i++){
+      var c = d.f[i + 1], F = A.fg[i];
+      F.b.rotation.set(-c * 1.35, 0, side * (1.5 - i) * d.sp);
+      F.m.rotation.x = -c * 1.6;
+      F.t.rotation.x = -c * 1.0;
+    }
+    var c0 = d.f[0];
+    A.th.c.rotation.set(-c0 * 0.45, 0, side * (0.2 + d.ab * 0.75));
+    A.th.m.rotation.x = -c0 * 0.9;
+    A.th.t.rotation.x = -c0 * 0.9;
+  }
+
+  /* ---------- Построение персонажа ---------- */
+  function mat(c, r){ return new THREE.MeshStandardMaterial({ color:c, roughness:r == null ? 0.6 : r, metalness:0 }); }
+  function mesh(g, m, x, y, z){ var o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); return o; }
+  function ell(r, sx, sy, sz, m, x, y, z){ var o = mesh(new THREE.SphereGeometry(r, 28, 18), m, x, y, z); o.scale.set(sx, sy, sz); return o; }
+  function chain(parent, x, y, z, lens, r, m){
+    var gs = [], p = parent;
+    lens.forEach(function(L, i){
+      var g = new THREE.Group();
+      if(i === 0) g.position.set(x, y, z); else g.position.y = -lens[i - 1];
+      p.add(g);
+      g.add(mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, L - 2 * r), 4, 8), m, 0, -L / 2, 0));
+      gs.push(g); p = g;
+    });
+    return gs;
+  }
+
+  var M;
+  function buildArm(side){
+    var sh = new THREE.Group(); sh.position.set(side * 0.2, 1.43, 0); root.add(sh);
+    sh.add(mesh(new THREE.SphereGeometry(0.058, 20, 14), M.blazer));
+    sh.add(mesh(new THREE.CylinderGeometry(0.05, 0.042, 0.29, 20), M.blazer, 0, -0.145, 0));
+    var el = new THREE.Group(); el.position.y = -0.29; sh.add(el);
+    el.add(mesh(new THREE.SphereGeometry(0.043, 16, 12), M.blazer));
+    el.add(mesh(new THREE.CylinderGeometry(0.042, 0.033, 0.26, 20), M.blazer, 0, -0.13, 0));
+    var wr = new THREE.Group(); wr.position.y = -0.26; el.add(wr);
+    wr.add(mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.03, 16), M.blouse, 0, 0.005, 0));
+    wr.add(mesh(new THREE.SphereGeometry(0.029, 14, 10), M.skin, 0, -0.012, 0));
+    var palm = mesh(new THREE.BoxGeometry(0.082, 0.085, 0.026), M.skin, 0, -0.055, 0);
+    wr.add(palm);
+    var lens = [[0.04,0.025,0.02],[0.045,0.028,0.02],[0.04,0.026,0.02],[0.03,0.02,0.017]];
+    var fg = lens.map(function(L, i){
+      var g = chain(wr, side * (0.03 - i * 0.02), -0.095, 0, L, 0.0092 - i * 0.0004, M.skin);
+      return { b:g[0], m:g[1], t:g[2] };
+    });
+    var tg = chain(wr, side * 0.043, -0.035, 0.003, [0.035,0.03,0.027], 0.0105, M.skin);
+    return { sh:sh, el:el, wr:wr, fg:fg, th:{ c:tg[0], m:tg[1], t:tg[2] } };
+  }
+
+  function build(){
+    M = { skin:mat(0xf0c4a4,0.55), hair:mat(0x3a2218,0.45), blazer:mat(0x1f3a5c,0.7), blouse:mat(0xf8fafc,0.6),
+          skirt:mat(0x1e293b,0.75), lip:mat(0xb94a5a,0.5), eye:mat(0xffffff,0.3), iris:mat(0x3b2a20,0.3), shoe:mat(0x111827,0.4) };
+    M.hair.side = THREE.DoubleSide; M.blouse.side = THREE.DoubleSide;
+    root = new THREE.Group(); scene.add(root);
+
+    [-1, 1].forEach(function(s){
+      root.add(mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.34, 14), M.skin, s * 0.075, 0.2, 0));
+      root.add(mesh(new THREE.BoxGeometry(0.075, 0.045, 0.15), M.shoe, s * 0.075, 0.03, 0.03));
+    });
+    root.add(mesh(new THREE.CylinderGeometry(0.17, 0.26, 0.52, 32), M.skirt, 0, 0.61, 0));
+    rig.torso = mesh(new THREE.CylinderGeometry(0.185, 0.15, 0.58, 32), M.blazer, 0, 1.16, 0);
+    rig.torso.scale.z = 0.62; root.add(rig.torso);
+    var tri = new THREE.Shape(); tri.moveTo(-0.06, 0); tri.lineTo(0.06, 0); tri.lineTo(0, -0.2);
+    root.add(mesh(new THREE.ShapeGeometry(tri), M.blouse, 0, 1.45, 0.118));
+    root.add(mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.11, 16), M.skin, 0, 1.5, 0));
+
+    rig.head = new THREE.Group(); rig.head.position.set(0, 1.49, 0); rig.head.scale.setScalar(1.2); root.add(rig.head);
+    var face = new THREE.Group(); face.position.y = 0.13; rig.head.add(face);
+    face.add(ell(0.1, 0.9, 1.08, 0.95, M.skin));
+    var hc = mesh(new THREE.SphereGeometry(0.108, 32, 20, 0, 2 * PI, 0, 1.0), M.hair); hc.scale.set(0.93, 1.1, 0.99); face.add(hc);
+    var hs = mesh(new THREE.SphereGeometry(0.108, 32, 24, PI / 2 + 0.85, 2 * PI - 1.7, 0, 1.95), M.hair); hs.scale.set(0.93, 1.1, 0.99); face.add(hs);
+    face.add(ell(0.095, 1.0, 1.9, 0.62, M.hair, 0, -0.1, -0.05));
+    rig.eyes = []; rig.brows = [];
+    [-1, 1].forEach(function(s){
+      var g = new THREE.Group(); g.position.set(s * 0.036, 0.012, 0.085); face.add(g);
+      g.add(ell(0.0145, 1, 1, 0.6, M.eye));
+      g.add(ell(0.0085, 1, 1, 0.6, M.iris, 0, 0, 0.008));
+      rig.eyes.push(g);
+      var b = mesh(new THREE.BoxGeometry(0.032, 0.005, 0.006), M.hair, s * 0.036, 0.044, 0.088);
+      face.add(b); rig.brows.push({ m:b, s:s });
+    });
+    face.add(ell(0.012, 1, 1, 1, M.skin, 0, -0.012, 0.095));
+    rig.mouth = ell(0.019, 1, 0.38, 0.45, M.lip, 0, -0.05, 0.085); face.add(rig.mouth);
+
+    rig.R = buildArm(-1); rig.L = buildArm(1);
+    cur = poseFor(null, 0);
+  }
+
+  function highlightChip(idx){
+    document.querySelectorAll('#glossBox .chip').forEach(function(c, i){ c.classList.toggle('active', i === idx); });
+  }
+  function playQueue(items){
+    if(!items || !items.length) return;
+    state.queue = items.slice(); state.index = 0; state.t = 0; state.playing = true;
+    if(banner){ banner.textContent = state.queue[0].gloss; banner.classList.add('show'); }
+    highlightChip(0);
+  }
+  function appendQueue(items){
+    if(!items || !items.length) return;
+    if(!state.playing) playQueue(items); else state.queue = state.queue.concat(items);
+  }
+  function resize(){
+    if(!renderer || !camera || !stageEl) return;
+    var r = stageEl.getBoundingClientRect();
+    var w = Math.max(200, Math.floor(r.width)), h = Math.max(200, Math.floor(r.height));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+
+  function frame(){
+    requestAnimationFrame(frame);
+    if(!state.ready) return;
+    var raw = Math.min(clock.getDelta(), 0.05), dt = raw * state.speed;
+    state.idleT += raw;
+
+    var anim = null;
+    if(state.playing && state.queue.length){
+      anim = state.queue[state.index].anim;
+      state.t += dt;
+      if(state.t >= 1.35){
+        state.index++; state.t = 0;
+        if(state.index >= state.queue.length){
+          state.playing = false;
+          if(banner) banner.classList.remove('show');
+          highlightChip(-1);
+        } else {
+          if(banner) banner.textContent = state.queue[state.index].gloss;
+          highlightChip(state.index);
+        }
+      }
+    }
+    var tgt = poseFor(state.playing ? anim : null, state.t);
+    mix(cur, tgt, 1 - Math.exp(-Math.max(dt, 0.004) * 10));
+
+    applyArm(rig.R, cur.R, -1); applyArm(rig.L, cur.L, 1);
+    var br = Math.sin(state.idleT * 1.6) * 0.004;
+    rig.head.rotation.set(cur.h[0] + Math.sin(state.idleT * 0.7) * 0.015, cur.h[1] + Math.sin(state.idleT * 0.5) * 0.03, cur.h[2]);
+    rig.torso.scale.y = 1 + br; rig.torso.scale.x = 1 + br * 0.5;
+    rig.mouth.scale.set(1 + cur.sm * 0.35, 0.38 + cur.mo * 1.3, 0.45);
+    rig.mouth.position.y = -0.05 + cur.sm * 0.004;
+    rig.brows.forEach(function(b){ b.m.position.y = 0.044 + cur.br * 0.012; b.m.rotation.z = b.s * (-0.15 * (cur.br < 0 ? -1 : 1) * Math.abs(cur.br)); });
+
+    if(state.idleT > state.blinkAt){ state.blinkT = 0; state.blinkAt = state.idleT + 2.5 + Math.random() * 3; }
+    var bl = 1;
+    if(state.blinkT >= 0){ state.blinkT += raw; bl = Math.max(0.08, Math.abs(state.blinkT - 0.08) / 0.08); if(state.blinkT > 0.16){ state.blinkT = -1; bl = 1; } }
+    rig.eyes.forEach(function(e){ e.scale.y = Math.min(1, bl); });
+
+    root.rotation.y = controls.rotY; root.rotation.x = controls.rotX * 0.2;
+    var dist = 2.9 / controls.zoom;
+    camera.position.set(0, 1.25, dist);
+    camera.lookAt(0, 1.12, 0);
+    renderer.render(scene, camera);
+  }
+
+  function initThree(T){
+    THREE = T;
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe8eef6);
+    var r = stageEl.getBoundingClientRect();
+    camera = new THREE.PerspectiveCamera(32, Math.max(1, r.width) / Math.max(1, r.height), 0.1, 50);
+    renderer = new THREE.WebGLRenderer({ antialias:true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(r.width, r.height, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    mount.innerHTML = ''; mount.appendChild(renderer.domElement);
+    var cv = renderer.domElement;
+    cv.style.cssText = 'width:100%;height:100%;display:block;cursor:grab;touch-action:none';
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb0b8c8, 1.2));
+    var dir = new THREE.DirectionalLight(0xffffff, 1.5); dir.position.set(2.5, 4, 3); scene.add(dir);
+    var fill = new THREE.DirectionalLight(0xc7d2fe, 0.5); fill.position.set(-2, 1.5, 1); scene.add(fill);
+    var floor = new THREE.Mesh(new THREE.CircleGeometry(0.8, 48), new THREE.MeshStandardMaterial({ color:0xd5deea, roughness:0.9 }));
+    floor.rotation.x = -PI / 2; scene.add(floor);
+
+    clock = new THREE.Clock();
+    build();
+
+    cv.addEventListener('pointerdown', function(e){ controls.dragging = true; controls.lx = e.clientX; controls.ly = e.clientY; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+    cv.addEventListener('pointerup', function(){ controls.dragging = false; cv.style.cursor = 'grab'; });
+    cv.addEventListener('pointermove', function(e){
+      if(!controls.dragging) return;
+      controls.rotY += (e.clientX - controls.lx) * 0.008;
+      controls.rotX = Math.max(-0.4, Math.min(0.45, controls.rotX + (e.clientY - controls.ly) * 0.005));
+      controls.lx = e.clientX; controls.ly = e.clientY;
+    });
+    cv.addEventListener('wheel', function(e){ e.preventDefault(); controls.zoom = Math.max(0.7, Math.min(2.4, controls.zoom - e.deltaY * 0.001)); }, { passive:false });
+    window.addEventListener('resize', resize);
+
+    state.ready = true; setLoad(null); resize(); frame();
+  }
+
+  (async function boot(){
+    var urls = ['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js', 'https://unpkg.com/three@0.160.0/build/three.module.js'];
+    setLoad('Загрузка Three.js…');
+    for(var i = 0; i < urls.length; i++){
+      try{ var T = await import(urls[i]); initThree(T); return; }catch(e){ console.error(e); }
+    }
+    setLoad('Не удалось загрузить Three.js.<br>Проверьте интернет и откройте файл через localhost (python -m http.server).', true);
+  })();
+
+  return {
+    playQueue: playQueue, appendQueue: appendQueue,
+    replay: function(){ if(state.queue.length) playQueue(state.queue); },
+    pause: function(){ state.playing = false; },
+    resume: function(){ if(state.queue.length && state.index < state.queue.length) state.playing = true; },
+    setSpeed: function(s){ state.speed = +s || 1; },
+    resetView: function(){ controls.rotY = 0.18; controls.rotX = 0; controls.zoom = 1; },
+    resize: resize,
+    fullscreen: function(){
+      if(!document.fullscreenElement) stageEl.requestFullscreen && stageEl.requestFullscreen();
+      else document.exitFullscreen && document.exitFullscreen();
+    }
+  };
+}
+
+
+var avatar = createStylizedFemale3DAvatar();
+
+/* ================= 4. МИКРОФОН И ПОТОКОВЫЙ ПЕРЕВОД ================= */
+var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+var recog = null, listening = false, manualStop = false, streamTimer = null, lastChunk = '';
+
+if(SpeechRec){
+  recog = new SpeechRec();
+  recog.lang = 'ru-RU';
+  recog.continuous = true;
+  recog.interimResults = true;
+
+  recog.onstart = function(){
+    listening = true;
+    $('#micBtn').classList.add('live');
+    badge($('#spBadge'), 'live', 'Слушаю…');
+    alrt($('#spAlert'), 'info', 'Говорите — перевод в жесты идёт в реальном времени.');
+  };
+
+  recog.onresult = function(e){
+    var interim = '', finalStr = '';
+    for(var i = e.resultIndex; i < e.results.length; i++){
+      var tr = e.results[i][0].transcript;
+      if(e.results[i].isFinal) finalStr += tr + ' ';
+      else interim += tr;
+    }
+    if(finalStr.trim()){
+      var cur = $('#recText').value.trim();
+      $('#recText').value = (cur ? cur + ' ' : '') + finalStr.trim();
+      if($('#rtMode').checked) doTranslate(finalStr.trim(), hasKey(), true);
+    } else if(interim.trim() && $('#rtMode').checked){
+      clearTimeout(streamTimer);
+      streamTimer = setTimeout(function(){
+        var c = interim.trim();
+        if(c && c !== lastChunk){
+          lastChunk = c;
+          doTranslate(c, false, true);
+        }
+      }, 450);
+    }
+  };
+
+  recog.onerror = function(e){
+    if(e.error === 'no-speech' && !manualStop) return;
+    listening = false;
+    $('#micBtn').classList.remove('live');
+    var msgs = {
+      'not-allowed': 'Доступ к микрофону запрещён. Если файл открыт внутри предпросмотра или как file://, скачайте его и откройте в Google Chrome (или через localhost).',
+      'audio-capture': 'Микрофон не найден.',
+      'network': 'Нет связи со службой распознавания речи.'
+    };
+    badge($('#spBadge'), 'err', 'Ошибка');
+    alrt($('#spAlert'), 'err', msgs[e.error] || ('Ошибка микрофона: ' + e.error));
+  };
+
+  recog.onend = function(){
+    if(listening && !manualStop){
+      try{ recog.start(); return; }catch(err){}
+    }
+    listening = false;
+    $('#micBtn').classList.remove('live');
+    badge($('#spBadge'), '', 'Готов');
+  };
+} else {
+  $('#micSubHint').textContent = 'Микрофон поддерживается в Chrome / Edge';
+}
+
+window.toggleMic = async function(){
+  if(!recog){
+    alrt($('#spAlert'), 'err', 'Голосовой ввод работает только в Google Chrome или Microsoft Edge.');
+    return;
+  }
+  if(listening){
+    manualStop = true;
+    try{ recog.stop(); }catch(e){}
+    listening = false;
+    $('#micBtn').classList.remove('live');
+    badge($('#spBadge'), '', 'Остановлено');
+    hide($('#spAlert'));
+    return;
+  }
+  try{
+    if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+      var s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach(function(t){ t.stop(); });
+    }
+  }catch(err){
+    alrt($('#spAlert'), 'err', 'Нет доступа к микрофону: ' + err.message + '. Откройте файл напрямую в Google Chrome.');
+    return;
+  }
+  manualStop = false;
+  lastChunk = '';
+  try{ recog.start(); }catch(e){ alrt($('#spAlert'), 'err', e.message); }
+};
+
+/* ================= 5. ПЕРЕВОД И УПРАВЛЕНИЕ АВАТАРОМ ================= */
+var lastItems = [], historyList = [];
+
+window.playSingleGloss = function(g){
+  var anim = VERIFIED[g] || 'wave';
+  avatar.playQueue([{ gloss: g, anim: anim }]);
+};
+
+window.clearAll = function(){
+  $('#recText').value = '';
+  $('#glossBox').innerHTML = '<span class="hint">Введите фразу или нажмите микрофон</span>';
+  hide($('#spAlert'));
+  badge($('#trBadge'), '', '—');
+};
+
+window.runTranslate = function(forceAI){
+  doTranslate($('#recText').value, forceAI, false);
+};
+
+var typeTmr = null;
+window.onTextTyped = function(){
+  if(!$('#rtMode').checked) return;
+  clearTimeout(typeTmr);
+  typeTmr = setTimeout(function(){
+    var v = $('#recText').value.trim();
+    if(v) doTranslate(v, false, false);
+  }, 550);
+};
+
+async function doTranslate(text, forceAI, isStream){
+  if(!text || !text.trim()) return;
+  badge($('#trBadge'), 'live', '…');
+  if(!isStream) alrt($('#spAlert'), 'info', forceAI ? 'Запрос к ИИ…' : 'Перевод…');
+
+  var r = await translate(text, forceAI);
+  var box = $('#glossBox');
+
+  if(!r.glosses || !r.glosses.length){
+    if(!isStream){
+      badge($('#trBadge'), 'warn', 'Нет');
+      alrt($('#spAlert'), 'warn', r.notes || 'Жесты не найдены');
+    }
+    return;
+  }
+
+  if(!isStream || box.querySelector('.hint')) box.innerHTML = '';
+  r.glosses.forEach(function(g){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'chip';
+    btn.setAttribute('data-g', g.gloss);
+    btn.textContent = g.gloss;
+    btn.onclick = function(){ window.playSingleGloss(g.gloss); };
+    box.appendChild(btn);
+  });
+
+  lastItems = r.glosses.slice();
+  var srcMap = { local: 'словарь', cache: 'кэш', ai: 'ИИ', partial: 'частично' };
+  badge($('#trBadge'), 'ok', srcMap[r.source] || r.source);
+  if(!isStream) alrt($('#spAlert'), 'ok', r.notes || 'Готово');
+
+  if(!isStream){
+    historyList.unshift({
+      text: text,
+      g: r.glosses.map(function(x){ return x.gloss; }).join(' → '),
+      items: lastItems.slice()
+    });
+    if(historyList.length > 10) historyList.pop();
+    renderHist();
+  }
+
+  if(isStream) avatar.appendQueue(r.glosses);
+  else avatar.playQueue(r.glosses);
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function renderHist(){
+  var el = $('#hist');
+  if(!historyList.length){ el.innerHTML = '<span class="hint">Пусто</span>'; return; }
+  el.innerHTML = historyList.map(function(h, i){
+    return '<div class="hist-item" onclick="window.replayHist(' + i + ')"><strong>' + esc(h.text) + '</strong><br>' + esc(h.g) + '</div>';
+  }).join('');
+}
+window.replayHist = function(i){
+  var h = historyList[i];
+  if(!h) return;
+  $('#recText').value = h.text;
+  avatar.playQueue(h.items);
+};
+
+window.avatarCmd = function(cmd){
+  if(cmd === 'play'){
+    if(lastItems.length) avatar.playQueue(lastItems);
+    else avatar.resume();
+  } else if(cmd === 'pause') avatar.pause();
+  else if(cmd === 'replay') avatar.replay();
+  else if(cmd === 'reset') avatar.resetView();
+  else if(cmd === 'fs') avatar.fullscreen();
+};
+
+window.setAvatarSpeed = function(val){
+  var v = +val;
+  $('#spdV').textContent = v.toFixed(1) + '×';
+  avatar.setSpeed(v);
+};
+
+/* ================= 6. КАМЕРА И MEDIAPIPE ================= */
+var hands = null, cam = null, camOn = false, gHist = [], lastG = null;
+function loadScript(src){
+  return new Promise(function(res, rej){
+    if(document.querySelector('script[src="' + src + '"]')) return res();
+    var s = document.createElement('script');
+    s.src = src; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+async function startCam(){
+  try{
+    badge($('#camBadge'), 'live', 'Загрузка…');
+    if(typeof Hands === 'undefined'){
+      await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js');
+    }
+    if(!hands){
+      hands = new Hands({ locateFile: function(f){ return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + f; } });
+      hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.65, minTrackingConfidence: 0.5 });
+      hands.onResults(onHands);
+    }
+    var video = $('#webcam');
+    cam = new Camera(video, {
+      onFrame: async function(){ if(camOn) await hands.send({ image: video }); },
+      width: 640, height: 480
+    });
+    await cam.start();
+    camOn = true;
+    video.style.display = 'block';
+    $('#outCv').style.display = 'block';
+    $('#camPh').classList.add('hidden');
+    $('#camBtn').textContent = 'Выключить камеру';
+    badge($('#camBadge'), 'ok', 'Вкл.');
+    hide($('#gAlert'));
+  }catch(e){
+    badge($('#camBadge'), 'err', 'Ошибка');
+    alrt($('#gAlert'), 'err', 'Камера: ' + (e.message || String(e)));
+  }
+}
+
+function stopCam(){
+  if(!camOn) return;
+  camOn = false;
+  try{ cam && cam.stop(); }catch(e){}
+  $('#webcam').style.display = 'none';
+  $('#outCv').style.display = 'none';
+  $('#camPh').classList.remove('hidden');
+  $('#camBtn').textContent = 'Включить камеру';
+  badge($('#camBadge'), '', 'Выкл.');
+}
+window.toggleCam = function(){ camOn ? stopCam() : startCam(); };
+
+function onHands(r){
+  var c = $('#outCv'), ctx = c.getContext('2d');
+  c.width = r.image.width; c.height = r.image.height;
+  ctx.save(); ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(r.image, 0, 0, c.width, c.height);
+  if(r.multiHandLandmarks && r.multiHandLandmarks.length){
+    badge($('#handBadge'), 'ok', 'Рук: ' + r.multiHandLandmarks.length);
+    if(typeof drawConnectors === 'function'){
+      r.multiHandLandmarks.forEach(function(lm){
+        drawConnectors(ctx, lm, HAND_CONNECTIONS, { color: '#0ea5e9', lineWidth: 2 });
+        drawLandmarks(ctx, lm, { color: '#2563eb', lineWidth: 1, radius: 3 });
+      });
+    }
+    var lm = r.multiHandLandmarks[0];
+    var open = [8,12,16,20].filter(function(i,j){ return lm[i].y < lm[[5,9,13,17][j]].y; }).length;
+    var thumbUp = lm[4].y < lm[0].y - 0.1;
+    var ok = Math.hypot(lm[4].x - lm[8].x, lm[4].y - lm[8].y) < 0.07;
+    var label = (ok && open >= 1) ? 'ХОРОШО' : (thumbUp && open <= 1) ? 'ДА' : (open === 0 && !thumbUp) ? 'НЕТ' : (open >= 3) ? 'ПРИВЕТ' : null;
+    gHist.push(label); if(gHist.length > 10) gHist.shift();
+    var counts = {}, best = null, n = 0;
+    gHist.forEach(function(x){ if(x){ counts[x] = (counts[x]||0)+1; if(counts[x]>n){ best=x; n=counts[x]; } } });
+    if(best && n >= 6 && best !== lastG){
+      lastG = best;
+      var t = { ПРИВЕТ: 'Привет!', ДА: 'Да', НЕТ: 'Нет', ХОРОШО: 'Хорошо' }[best] || best;
+      $('#gText').value = t; badge($('#gBadge'), 'ok', best); $('#speakG').disabled = false;
+    }
+  } else {
+    badge($('#handBadge'), '', 'Руки не видны');
+  }
+  ctx.restore();
+}
+
+window.speakRecognized = function(){
+  var t = $('#gText').value;
+  if(!window.speechSynthesis || !t) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU';
+  speechSynthesis.speak(u);
+};
+window.copyRecognized = async function(){
+  try{ await navigator.clipboard.writeText($('#gText').value); alrt($('#gAlert'), 'ok', 'Скопировано'); }catch(e){}
+};
+window.clearRecognized = function(){ $('#gText').value = ''; $('#speakG').disabled = true; hide($('#gAlert')); };
+
+})();
+</script>
+</body>
+</html>
